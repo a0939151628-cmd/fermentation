@@ -1,0 +1,926 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>發酵實驗記錄系統</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,600;9..144,800&family=Noto+Sans+TC:wght@300;400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #f4ede0;
+    --paper-dark: #e8ddc7;
+    --ink: #1a1815;
+    --rust: #9a3a1a;
+    --moss: #4a5d3a;
+    --amber: #c8841a;
+    --teal: #2a5560;
+    --line: rgba(26, 24, 21, 0.15);
+    --shadow: rgba(26, 24, 21, 0.08);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Noto Sans TC', 'DM Mono', sans-serif;
+    background: var(--paper);
+    background-image:
+      radial-gradient(circle at 20% 30%, rgba(154, 58, 26, 0.04) 0%, transparent 50%),
+      radial-gradient(circle at 80% 70%, rgba(74, 93, 58, 0.05) 0%, transparent 50%),
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='100'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3'/%3E%3CfeColorMatrix values='0 0 0 0 0.1 0 0 0 0 0.1 0 0 0 0 0.05 0 0 0 0.03 0'/%3E%3C/filter%3E%3Crect width='100' height='100' filter='url(%23n)'/%3E%3C/svg%3E");
+    color: var(--ink);
+    min-height: 100vh;
+    padding: 24px 16px 80px;
+    line-height: 1.5;
+  }
+
+  .container { max-width: 980px; margin: 0 auto; }
+
+  /* === HEADER === */
+  .header {
+    border-bottom: 2px solid var(--ink);
+    padding-bottom: 20px;
+    margin-bottom: 28px;
+    position: relative;
+  }
+  .header::after {
+    content: '';
+    position: absolute;
+    bottom: -6px;
+    left: 0;
+    right: 0;
+    height: 1px;
+    background: var(--ink);
+  }
+  .lab-tag {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: var(--rust);
+    margin-bottom: 8px;
+  }
+  h1 {
+    font-family: 'Fraunces', serif;
+    font-weight: 300;
+    font-size: clamp(32px, 6vw, 52px);
+    line-height: 1;
+    letter-spacing: -0.02em;
+    margin-bottom: 6px;
+  }
+  h1 em {
+    font-style: italic;
+    font-weight: 600;
+    color: var(--rust);
+  }
+  .subtitle {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.15em;
+    color: var(--ink);
+    opacity: 0.6;
+    text-transform: uppercase;
+  }
+
+  /* === TIMER SECTION === */
+  .timer-card {
+    background: linear-gradient(135deg, var(--paper-dark) 0%, var(--paper) 100%);
+    border: 1.5px solid var(--ink);
+    border-radius: 2px;
+    padding: 32px 28px;
+    margin-bottom: 28px;
+    position: relative;
+    box-shadow: 6px 6px 0 var(--ink);
+  }
+  .timer-card::before {
+    content: 'TIMER · 計時器';
+    position: absolute;
+    top: -10px;
+    left: 20px;
+    background: var(--paper);
+    padding: 0 10px;
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    color: var(--ink);
+  }
+
+  .timer-controls {
+    display: flex;
+    gap: 14px;
+    flex-wrap: wrap;
+    align-items: center;
+    margin-bottom: 24px;
+  }
+  .duration-select {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .duration-select label {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--ink);
+    opacity: 0.7;
+  }
+  select, .input-styled {
+    font-family: 'DM Mono', monospace;
+    font-size: 14px;
+    padding: 10px 14px;
+    border: 1.5px solid var(--ink);
+    background: var(--paper);
+    color: var(--ink);
+    border-radius: 2px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  select:hover, .input-styled:hover { background: var(--paper-dark); }
+  select:focus, .input-styled:focus {
+    outline: none;
+    box-shadow: 3px 3px 0 var(--rust);
+    transform: translate(-1px, -1px);
+  }
+
+  .btn {
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    padding: 11px 22px;
+    border: 1.5px solid var(--ink);
+    background: var(--ink);
+    color: var(--paper);
+    cursor: pointer;
+    transition: all 0.15s;
+    border-radius: 2px;
+    font-weight: 500;
+  }
+  .btn:hover {
+    transform: translate(-2px, -2px);
+    box-shadow: 4px 4px 0 var(--rust);
+  }
+  .btn:active { transform: translate(0, 0); box-shadow: none; }
+  .btn-ghost {
+    background: transparent;
+    color: var(--ink);
+  }
+  .btn-rust {
+    background: var(--rust);
+    border-color: var(--rust);
+  }
+  .btn-rust:hover { box-shadow: 4px 4px 0 var(--ink); }
+
+  .timer-display {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 24px;
+    align-items: center;
+    margin-top: 8px;
+  }
+
+  .clock {
+    font-family: 'Fraunces', serif;
+    font-weight: 300;
+    font-size: clamp(72px, 14vw, 130px);
+    line-height: 0.9;
+    letter-spacing: -0.04em;
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+  }
+  .clock.alert { color: var(--rust); animation: pulse 0.6s ease-in-out infinite alternate; }
+  @keyframes pulse {
+    from { opacity: 1; }
+    to { opacity: 0.5; }
+  }
+
+  .timer-meta {
+    text-align: right;
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    color: var(--ink);
+    opacity: 0.8;
+  }
+  .next-checkpoint {
+    font-size: 13px;
+    color: var(--rust);
+    margin-top: 6px;
+    font-weight: 500;
+  }
+
+  /* === CHECKPOINTS === */
+  .checkpoints {
+    display: flex;
+    gap: 8px;
+    margin-top: 20px;
+    padding-top: 20px;
+    border-top: 1px dashed var(--line);
+    flex-wrap: wrap;
+  }
+  .cp {
+    flex: 1;
+    min-width: 60px;
+    padding: 8px 6px;
+    border: 1px solid var(--line);
+    text-align: center;
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    border-radius: 2px;
+    transition: all 0.2s;
+  }
+  .cp.passed {
+    background: var(--moss);
+    color: var(--paper);
+    border-color: var(--moss);
+  }
+  .cp.current {
+    background: var(--amber);
+    color: var(--ink);
+    border-color: var(--amber);
+    box-shadow: 2px 2px 0 var(--ink);
+  }
+  .cp-label { font-size: 9px; opacity: 0.7; letter-spacing: 0.1em; display: block; }
+  .cp-time { font-weight: 500; font-size: 13px; margin-top: 2px; }
+
+  /* === DATA ENTRY === */
+  .entry-card {
+    background: var(--paper);
+    border: 1.5px solid var(--ink);
+    border-radius: 2px;
+    padding: 28px 24px 24px;
+    margin-bottom: 28px;
+    position: relative;
+    box-shadow: 6px 6px 0 var(--ink);
+  }
+  .entry-card::before {
+    content: 'LOG ENTRY · 記錄一筆數據';
+    position: absolute;
+    top: -10px;
+    left: 20px;
+    background: var(--paper);
+    padding: 0 10px;
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.2em;
+  }
+
+  .entry-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 14px;
+    margin-bottom: 16px;
+  }
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .field label {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--ink);
+    opacity: 0.7;
+  }
+  .field input, .field select, .field textarea {
+    font-family: 'Noto Sans TC', sans-serif;
+    font-size: 14px;
+    padding: 10px 12px;
+    border: 1.5px solid var(--ink);
+    background: var(--paper);
+    color: var(--ink);
+    border-radius: 2px;
+    transition: all 0.15s;
+  }
+  .field textarea { resize: vertical; min-height: 60px; font-family: inherit; }
+  .field input:focus, .field select:focus, .field textarea:focus {
+    outline: none;
+    box-shadow: 3px 3px 0 var(--rust);
+    transform: translate(-1px, -1px);
+  }
+
+  .entry-actions {
+    display: flex;
+    gap: 12px;
+    margin-top: 18px;
+    flex-wrap: wrap;
+  }
+
+  /* === RECORDS TABLE === */
+  .records-card {
+    background: var(--paper);
+    border: 1.5px solid var(--ink);
+    border-radius: 2px;
+    padding: 28px 24px 24px;
+    position: relative;
+    box-shadow: 6px 6px 0 var(--ink);
+  }
+  .records-card::before {
+    content: 'OBSERVATION TABLE · 觀察記錄表';
+    position: absolute;
+    top: -10px;
+    left: 20px;
+    background: var(--paper);
+    padding: 0 10px;
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.2em;
+  }
+
+  .records-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .records-count {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    color: var(--ink);
+    opacity: 0.7;
+  }
+  .records-count strong { color: var(--rust); font-size: 14px; }
+
+  .table-wrap {
+    overflow-x: auto;
+    border: 1px solid var(--line);
+    border-radius: 2px;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+  thead {
+    background: var(--ink);
+    color: var(--paper);
+  }
+  th {
+    text-align: left;
+    padding: 10px 12px;
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  td {
+    padding: 10px 12px;
+    border-bottom: 1px dashed var(--line);
+    vertical-align: top;
+  }
+  tbody tr:hover { background: var(--paper-dark); }
+  tbody tr:last-child td { border-bottom: none; }
+  .group-badge {
+    display: inline-block;
+    padding: 2px 8px;
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    border-radius: 2px;
+    text-transform: uppercase;
+    font-weight: 500;
+  }
+  .group-水 { background: var(--teal); color: var(--paper); }
+  .group-葡萄糖 { background: var(--rust); color: var(--paper); }
+  .group-澱粉 { background: var(--amber); color: var(--ink); }
+  .group-麥芽糖 { background: var(--moss); color: var(--paper); }
+
+  .empty {
+    text-align: center;
+    padding: 40px 20px;
+    font-family: 'Fraunces', serif;
+    font-style: italic;
+    font-size: 16px;
+    color: var(--ink);
+    opacity: 0.5;
+  }
+
+  .row-delete {
+    background: transparent;
+    border: none;
+    color: var(--rust);
+    cursor: pointer;
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    padding: 2px 6px;
+    border-radius: 2px;
+  }
+  .row-delete:hover { background: var(--rust); color: var(--paper); }
+
+  /* === ALERT BANNER === */
+  .alert-banner {
+    position: fixed;
+    top: 20px;
+    left: 50%;
+    transform: translateX(-50%) translateY(-120%);
+    background: var(--rust);
+    color: var(--paper);
+    padding: 16px 28px;
+    border: 2px solid var(--ink);
+    box-shadow: 5px 5px 0 var(--ink);
+    font-family: 'DM Mono', monospace;
+    font-size: 14px;
+    letter-spacing: 0.1em;
+    z-index: 100;
+    transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+    max-width: 90vw;
+    text-align: center;
+    border-radius: 2px;
+  }
+  .alert-banner.show { transform: translateX(-50%) translateY(0); }
+  .alert-banner strong { display: block; font-size: 18px; margin-bottom: 4px; font-family: 'Fraunces', serif; }
+
+  /* === MOBILE === */
+  @media (max-width: 600px) {
+    .timer-display { grid-template-columns: 1fr; text-align: center; }
+    .timer-meta { text-align: center; }
+    .checkpoints { gap: 6px; }
+    .cp { min-width: 50px; padding: 6px 4px; }
+    .records-card, .entry-card, .timer-card { padding: 24px 18px 20px; box-shadow: 4px 4px 0 var(--ink); }
+  }
+
+  /* footer */
+  .footer {
+    text-align: center;
+    margin-top: 40px;
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    color: var(--ink);
+    opacity: 0.4;
+    text-transform: uppercase;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- HEADER -->
+  <header class="header">
+    <div class="lab-tag">Lab Notebook · No. 001</div>
+    <h1>發酵 <em>實驗</em> 記錄</h1>
+    <div class="subtitle">Fermentation · Water / Glucose / Starch / Maltose</div>
+  </header>
+
+  <!-- TIMER CARD -->
+  <section class="timer-card">
+    <div class="timer-controls">
+      <div class="duration-select">
+        <label for="duration">總時長</label>
+        <select id="duration">
+          <option value="40">40 分鐘</option>
+          <option value="50" selected>50 分鐘</option>
+          <option value="60">60 分鐘</option>
+        </select>
+      </div>
+      <button class="btn" id="startBtn">開始 / Start</button>
+      <button class="btn btn-ghost" id="pauseBtn" disabled>暫停</button>
+      <button class="btn btn-ghost" id="resetBtn">重置</button>
+    </div>
+
+    <div class="timer-display">
+      <div class="clock" id="clock">50:00</div>
+      <div class="timer-meta">
+        <div id="statusText">待機 · Standby</div>
+        <div class="next-checkpoint" id="nextCp">下一檢查點：00:00</div>
+      </div>
+    </div>
+
+    <div class="checkpoints" id="checkpoints"></div>
+  </section>
+
+  <!-- ENTRY CARD -->
+  <section class="entry-card">
+    <div class="entry-grid">
+      <div class="field">
+        <label for="group">實驗組 Group</label>
+        <select id="group">
+          <option value="水">水 (Water)</option>
+          <option value="葡萄糖">葡萄糖 (Glucose)</option>
+          <option value="澱粉">澱粉 (Starch)</option>
+          <option value="麥芽糖">麥芽糖 (Maltose)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="timepoint">時間點 Time</label>
+        <select id="timepoint">
+          <option value="0">0 分鐘 (起始)</option>
+          <option value="10">10 分鐘</option>
+          <option value="20">20 分鐘</option>
+          <option value="30">30 分鐘</option>
+          <option value="40">40 分鐘</option>
+          <option value="50">50 分鐘</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="bubble">氣泡 / 體積</label>
+        <input type="text" id="bubble" placeholder="例: 多、中、無 或 5mL">
+      </div>
+      <div class="field">
+        <label for="color">顏色 / 外觀</label>
+        <input type="text" id="color" placeholder="例: 黃褐色、混濁">
+      </div>
+      <div class="field" style="grid-column: 1 / -1;">
+        <label for="note">觀察備註 Observation</label>
+        <textarea id="note" placeholder="氣味、溫度、其他現象..."></textarea>
+      </div>
+    </div>
+    <div class="entry-actions">
+      <button class="btn btn-rust" id="saveBtn">＋ 新增記錄</button>
+      <button class="btn btn-ghost" id="clearFormBtn">清空欄位</button>
+    </div>
+  </section>
+
+  <!-- RECORDS CARD -->
+  <section class="records-card">
+    <div class="records-header">
+      <div class="records-count">共 <strong id="recCount">0</strong> 筆記錄</div>
+      <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+        <button class="btn" id="exportCsvBtn">匯出 CSV</button>
+        <button class="btn btn-ghost" id="clearAllBtn">清除全部</button>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>實驗組</th>
+            <th>時間點</th>
+            <th>氣泡/體積</th>
+            <th>顏色</th>
+            <th>觀察備註</th>
+            <th>記錄於</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="recordsBody"></tbody>
+      </table>
+      <div class="empty" id="emptyState">尚無記錄 · 開始你的觀察吧</div>
+    </div>
+  </section>
+
+  <div class="footer">— Stay curious · 保持好奇 —</div>
+</div>
+
+<!-- ALERT -->
+<div class="alert-banner" id="alertBanner">
+  <strong id="alertTitle">⏰ 時間到</strong>
+  <span id="alertSub">該記錄數據了</span>
+</div>
+
+<!-- 提示音 -->
+<audio id="beep" preload="auto">
+  <source src="data:audio/wav;base64,UklGRl9vT19XQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQBvT18AAAAA" type="audio/wav">
+</audio>
+
+<script>
+// ===== STATE =====
+const STORAGE_KEY = 'fermentation_records_v1';
+let totalSeconds = 50 * 60;
+let remainingSeconds = totalSeconds;
+let intervalId = null;
+let isRunning = false;
+let isPaused = false;
+let lastCheckpoint = -1;
+
+// ===== ELEMENTS =====
+const $ = id => document.getElementById(id);
+const clock = $('clock');
+const durationSel = $('duration');
+const startBtn = $('startBtn');
+const pauseBtn = $('pauseBtn');
+const resetBtn = $('resetBtn');
+const statusText = $('statusText');
+const nextCp = $('nextCp');
+const checkpoints = $('checkpoints');
+const alertBanner = $('alertBanner');
+const alertTitle = $('alertTitle');
+const alertSub = $('alertSub');
+
+// ===== TIMER LOGIC =====
+function getCheckpoints() {
+  const total = parseInt(durationSel.value);
+  const cps = [];
+  for (let m = 10; m <= total; m += 10) cps.push(m);
+  return cps;
+}
+
+function renderCheckpoints() {
+  const cps = getCheckpoints();
+  const elapsedMin = (totalSeconds - remainingSeconds) / 60;
+  checkpoints.innerHTML = cps.map(m => {
+    let cls = 'cp';
+    if (elapsedMin >= m) cls += ' passed';
+    else if (elapsedMin >= m - 10 && isRunning) cls += ' current';
+    return `<div class="${cls}"><span class="cp-label">CP</span><span class="cp-time">${m}m</span></div>`;
+  }).join('');
+}
+
+function formatTime(sec) {
+  const m = Math.floor(sec / 60);
+  const s = sec % 60;
+  return `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+}
+
+function updateNextCheckpoint() {
+  const cps = getCheckpoints();
+  const elapsed = totalSeconds - remainingSeconds;
+  const elapsedMin = elapsed / 60;
+  const next = cps.find(m => m * 60 > elapsed);
+  if (next) {
+    const remainTo = next * 60 - elapsed;
+    nextCp.textContent = `下一檢查點：${next} 分鐘 (還剩 ${formatTime(remainTo)})`;
+  } else {
+    nextCp.textContent = '所有檢查點完成 ✓';
+  }
+}
+
+function updateClock() {
+  clock.textContent = formatTime(remainingSeconds);
+  if (remainingSeconds <= 10 && remainingSeconds > 0 && isRunning) {
+    clock.classList.add('alert');
+  } else {
+    clock.classList.remove('alert');
+  }
+  updateNextCheckpoint();
+  renderCheckpoints();
+}
+
+function showAlert(title, sub) {
+  alertTitle.textContent = title;
+  alertSub.textContent = sub;
+  alertBanner.classList.add('show');
+  playBeep();
+  // 嘗試使用瀏覽器通知
+  if ('Notification' in window && Notification.permission === 'granted') {
+    new Notification(title, { body: sub, icon: '🧪' });
+  }
+  setTimeout(() => alertBanner.classList.remove('show'), 6000);
+}
+
+function playBeep() {
+  // 用 Web Audio API 產生提示音 (三聲 beep)
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    [0, 0.25, 0.5].forEach(delay => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.frequency.value = 880;
+      osc.type = 'sine';
+      gain.gain.setValueAtTime(0, ctx.currentTime + delay);
+      gain.gain.linearRampToValueAtTime(0.3, ctx.currentTime + delay + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + delay + 0.2);
+      osc.start(ctx.currentTime + delay);
+      osc.stop(ctx.currentTime + delay + 0.22);
+    });
+  } catch(e) { console.warn('音效播放失敗', e); }
+}
+
+function tick() {
+  if (remainingSeconds <= 0) {
+    stopTimer();
+    showAlert('🎉 實驗完成', '全部時間結束，請完成最後一次記錄');
+    statusText.textContent = '已完成 · Complete';
+    return;
+  }
+  remainingSeconds--;
+  const elapsed = totalSeconds - remainingSeconds;
+  const elapsedMin = elapsed / 60;
+
+  // 檢查是否經過了 10 分鐘的檢查點
+  const cps = getCheckpoints();
+  for (const m of cps) {
+    if (elapsedMin === m && m !== lastCheckpoint) {
+      lastCheckpoint = m;
+      showAlert(`⏰ ${m} 分鐘到了`, '請觀察四組樣本並記錄數據');
+      // 自動切換時間點下拉選單
+      $('timepoint').value = m;
+      break;
+    }
+  }
+  updateClock();
+}
+
+function startTimer() {
+  if (isRunning) return;
+  if (!isPaused) {
+    totalSeconds = parseInt(durationSel.value) * 60;
+    remainingSeconds = totalSeconds;
+    lastCheckpoint = -1;
+  }
+  isRunning = true;
+  isPaused = false;
+  durationSel.disabled = true;
+  startBtn.disabled = true;
+  pauseBtn.disabled = false;
+  pauseBtn.textContent = '暫停';
+  statusText.textContent = '進行中 · Running';
+  // 0 分鐘提醒（剛開始時提示記錄初始數據）
+  if (lastCheckpoint === -1) {
+    setTimeout(() => showAlert('🧪 實驗開始', '請記錄 0 分鐘的初始狀態'), 300);
+    $('timepoint').value = 0;
+  }
+  intervalId = setInterval(tick, 1000);
+  // 請求通知權限
+  if ('Notification' in window && Notification.permission === 'default') {
+    Notification.requestPermission();
+  }
+}
+
+function pauseTimer() {
+  if (!isRunning) {
+    // 從暫停恢復
+    isRunning = true;
+    pauseBtn.textContent = '暫停';
+    statusText.textContent = '進行中 · Running';
+    intervalId = setInterval(tick, 1000);
+  } else {
+    isRunning = false;
+    isPaused = true;
+    clearInterval(intervalId);
+    pauseBtn.textContent = '繼續';
+    statusText.textContent = '已暫停 · Paused';
+  }
+}
+
+function stopTimer() {
+  isRunning = false;
+  clearInterval(intervalId);
+  pauseBtn.disabled = true;
+  startBtn.disabled = false;
+}
+
+function resetTimer() {
+  stopTimer();
+  isPaused = false;
+  totalSeconds = parseInt(durationSel.value) * 60;
+  remainingSeconds = totalSeconds;
+  lastCheckpoint = -1;
+  durationSel.disabled = false;
+  startBtn.disabled = false;
+  pauseBtn.disabled = true;
+  pauseBtn.textContent = '暫停';
+  statusText.textContent = '待機 · Standby';
+  clock.classList.remove('alert');
+  updateClock();
+}
+
+// ===== RECORDS =====
+async function loadRecords() {
+  try {
+    const r = await window.storage.get(STORAGE_KEY);
+    return r ? JSON.parse(r.value) : [];
+  } catch(e) { return []; }
+}
+
+async function saveRecords(records) {
+  try {
+    await window.storage.set(STORAGE_KEY, JSON.stringify(records));
+  } catch(e) { console.warn('儲存失敗', e); }
+}
+
+async function renderRecords() {
+  const records = await loadRecords();
+  const tbody = $('recordsBody');
+  const empty = $('emptyState');
+  $('recCount').textContent = records.length;
+  if (records.length === 0) {
+    tbody.innerHTML = '';
+    empty.style.display = 'block';
+    return;
+  }
+  empty.style.display = 'none';
+  // 依時間點與實驗組排序
+  const sorted = [...records].sort((a,b) => {
+    if (a.timepoint !== b.timepoint) return parseInt(a.timepoint) - parseInt(b.timepoint);
+    const order = ['水','葡萄糖','澱粉','麥芽糖'];
+    return order.indexOf(a.group) - order.indexOf(b.group);
+  });
+  tbody.innerHTML = sorted.map((r, i) => `
+    <tr>
+      <td>${i + 1}</td>
+      <td><span class="group-badge group-${r.group}">${r.group}</span></td>
+      <td>${r.timepoint} 分</td>
+      <td>${escapeHtml(r.bubble || '—')}</td>
+      <td>${escapeHtml(r.color || '—')}</td>
+      <td>${escapeHtml(r.note || '—')}</td>
+      <td style="font-family: 'DM Mono', monospace; font-size: 11px; opacity: 0.7;">${r.savedAt}</td>
+      <td><button class="row-delete" data-id="${r.id}">✕</button></td>
+    </tr>
+  `).join('');
+  // 綁定刪除
+  tbody.querySelectorAll('.row-delete').forEach(btn => {
+    btn.addEventListener('click', async (e) => {
+      const id = e.target.dataset.id;
+      const recs = await loadRecords();
+      const filtered = recs.filter(r => r.id !== id);
+      await saveRecords(filtered);
+      renderRecords();
+    });
+  });
+}
+
+function escapeHtml(str) {
+  return String(str).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+async function addRecord() {
+  const rec = {
+    id: 'r' + Date.now() + Math.random().toString(36).slice(2,6),
+    group: $('group').value,
+    timepoint: $('timepoint').value,
+    bubble: $('bubble').value.trim(),
+    color: $('color').value.trim(),
+    note: $('note').value.trim(),
+    savedAt: new Date().toLocaleString('zh-TW', { hour12: false })
+  };
+  if (!rec.bubble && !rec.color && !rec.note) {
+    showAlert('⚠️ 提醒', '請至少填寫一項觀察內容');
+    return;
+  }
+  const records = await loadRecords();
+  records.push(rec);
+  await saveRecords(records);
+  // 清空欄位
+  $('bubble').value = '';
+  $('color').value = '';
+  $('note').value = '';
+  renderRecords();
+  // 小提示
+  alertTitle.textContent = '✓ 已儲存';
+  alertSub.textContent = `${rec.group} · ${rec.timepoint} 分鐘`;
+  alertBanner.classList.add('show');
+  setTimeout(() => alertBanner.classList.remove('show'), 2000);
+}
+
+function clearForm() {
+  $('bubble').value = '';
+  $('color').value = '';
+  $('note').value = '';
+}
+
+async function exportCsv() {
+  const records = await loadRecords();
+  if (records.length === 0) {
+    showAlert('⚠️ 提醒', '尚無資料可以匯出');
+    return;
+  }
+  const sorted = [...records].sort((a,b) => {
+    if (a.timepoint !== b.timepoint) return parseInt(a.timepoint) - parseInt(b.timepoint);
+    const order = ['水','葡萄糖','澱粉','麥芽糖'];
+    return order.indexOf(a.group) - order.indexOf(b.group);
+  });
+  const header = ['編號','實驗組','時間點(分)','氣泡/體積','顏色/外觀','觀察備註','記錄時間'];
+  const rows = sorted.map((r,i) => [
+    i+1, r.group, r.timepoint, r.bubble, r.color, r.note, r.savedAt
+  ]);
+  const csv = '\ufeff' + [header, ...rows].map(row =>
+    row.map(cell => `"${String(cell ?? '').replace(/"/g,'""')}"`).join(',')
+  ).join('\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `發酵實驗_${new Date().toISOString().slice(0,10)}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+async function clearAll() {
+  if (!confirm('確定要清除所有記錄嗎？此操作無法復原。')) return;
+  await saveRecords([]);
+  renderRecords();
+}
+
+// ===== EVENTS =====
+startBtn.addEventListener('click', startTimer);
+pauseBtn.addEventListener('click', pauseTimer);
+resetBtn.addEventListener('click', resetTimer);
+durationSel.addEventListener('change', () => {
+  if (!isRunning) {
+    totalSeconds = parseInt(durationSel.value) * 60;
+    remainingSeconds = totalSeconds;
+    updateClock();
+  }
+});
+$('saveBtn').addEventListener('click', addRecord);
+$('clearFormBtn').addEventListener('click', clearForm);
+$('exportCsvBtn').addEventListener('click', exportCsv);
+$('clearAllBtn').addEventListener('click', clearAll);
+
+// ===== INIT =====
+updateClock();
+renderRecords();
+</script>
+</body>
+</html>
